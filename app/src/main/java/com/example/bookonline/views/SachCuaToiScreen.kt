@@ -1,0 +1,94 @@
+package com.example.bookonline.views
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import com.example.bookonline.models.SachDangThueRepository
+import com.example.bookonline.viewmodel.DanhSachSachDangThueViewModel
+import com.example.bookonline.viewmodel.DanhSachSachDangThueViewModelFactory
+
+
+@Composable
+fun SachCuaToiScreen (
+    navHostController: NavHostController,
+    maNguoiDung: String? = "000",
+    viewModel: DanhSachSachDangThueViewModel = viewModel (
+        factory = DanhSachSachDangThueViewModelFactory (repository = SachDangThueRepository())
+    )
+){
+
+    val listSach by viewModel.dsSachState.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
+    if(maNguoiDung != null && maNguoiDung != "000") {
+
+        LaunchedEffect(Unit) {
+            viewModel.getDSSachDangThue(maNguoiDung)
+        }
+
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF00FF00))
+                }
+            }
+            listSach == null -> {
+                // Dữ liệu chưa load xong
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Đang tải dữ liệu...")
+                }
+            }
+            listSach?.status == true && !listSach?.data.isNullOrEmpty() -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(1), // Hiển thị cột
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item {
+                            Box(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp)) {
+                                CardListBook(listSach!!.data!!,navHostController, maNguoiDung)
+                            }
+                        }
+                    }
+                }
+            }
+
+            listSach?.status == false || listSach?.data.isNullOrEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = listSach!!.message,
+                        fontSize = 16.sp
+                    )
+                }
+            }
+        }
+    }
+    else{
+        NotiCard(navHostController)
+    }
+}
